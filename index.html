@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuestHabit — Tracker de Hábitos RPG</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <!-- Left Sidebar: Profile, Stats & Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-profile">
+        <div class="hero-left">
+          <button class="avatar-badge" id="profile-modal-btn" title="Personalizar perfil">
+            <span class="avatar-emoji" id="hero-avatar">⚔️</span>
+            <span class="avatar-level" id="hero-level">1</span>
+          </button>
+          <div class="hero-info">
+            <div class="hero-title-row">
+              <h1 class="hero-name" id="hero-username">Aventurero</h1>
+              <button class="edit-name-btn" id="edit-profile-inline-btn" title="Cambiar nombre y avatar">✏️</button>
+            </div>
+            <span class="rank-pill" id="hero-rank">Novato</span>
+          </div>
+        </div>
+
+        <div class="xp-bar-wrap" style="margin-top: 10px;">
+          <div class="xp-bar-track">
+            <div class="xp-bar-fill" id="xp-bar-fill" style="width: 0%"></div>
+          </div>
+          <span class="xp-text" id="xp-text">0 / 100 XP</span>
+        </div>
+
+        <div class="sidebar-stats">
+          <div class="stat-chip stat-streak" title="Racha global de días cumpliendo al menos el 50%">
+            <span class="stat-icon">🔥</span>
+            <div>
+              <div class="stat-value" id="global-streak">0</div>
+              <div class="stat-label">Racha</div>
+            </div>
+          </div>
+          <div class="stat-chip stat-shield" title="Escudos de racha">
+            <span class="stat-icon">🛡️</span>
+            <div>
+              <div class="stat-value" id="streak-shields">1</div>
+              <div class="stat-label">Escudos</div>
+            </div>
+          </div>
+          <div class="stat-chip stat-today">
+            <span class="stat-icon">⚔️</span>
+            <div>
+              <div class="stat-value" id="today-progress-text">0/0</div>
+              <div class="stat-label">Hoy</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Navigation -->
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-view="quests">⚔️ Hoy</button>
+        <button class="nav-tab" data-view="calendar">📅 Calendario</button>
+        <button class="nav-tab" data-view="goals">🎯 Metas</button>
+        <button class="nav-tab" data-view="study">📚 Estudio</button>
+        <button class="nav-tab" data-view="workouts">💚 Salud & Rutinas</button>
+        <button class="nav-tab" data-view="finance">💰 Finanzas</button>
+        <button class="nav-tab" data-view="notes">📝 Notas</button>
+        <button class="nav-tab" data-view="analytics">📊 Análisis</button>
+        <button class="nav-tab" data-view="achievements">🏆 Logros</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn-secondary google-sync-btn" id="google-modal-btn">
+          <span>☁️</span>
+          <span id="google-status-label">Cuenta Google</span>
+        </button>
+        <div class="sidebar-footer-icons">
+          <button class="icon-btn" id="sound-toggle" title="Activar/desactivar sonido">🔊</button>
+          <button class="icon-btn" id="data-modal-btn" title="Respaldo y datos de prueba">⚙️</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Content -->
+    <div class="main-content">
+      <div class="mobile-topbar">
+        <button class="icon-btn" id="mobile-menu-btn" aria-label="Abrir menú">☰</button>
+        <span class="mobile-brand">⚔️ QuestHabit</span>
+      </div>
+
+    <!-- VIEW 1: DAILY QUESTS -->
+    <main class="view active" id="view-quests">
+      <!-- Quick Overview Strip -->
+      <section class="home-overview-grid">
+        <div class="mini-stat-card">
+          <div class="mini-stat-label">XP de hoy</div>
+          <div class="mini-stat-val gold" id="home-xp-today">+0 XP</div>
+        </div>
+        <div class="mini-stat-card">
+          <div class="mini-stat-label">Mes actual</div>
+          <div class="mini-stat-val" id="home-month-rate">0%</div>
+        </div>
+        <div class="mini-stat-card">
+          <div class="mini-stat-label">Mejor racha</div>
+          <div class="mini-stat-val" id="home-best-streak">0 días</div>
+        </div>
+        <div class="mini-stat-card">
+          <div class="mini-stat-label">Siguiente logro</div>
+          <div class="mini-stat-sub" id="home-next-ach">—</div>
+        </div>
+      </section>
+
+      <!-- Mood Check-in Widget -->
+      <section class="mood-card">
+        <div class="mood-top">
+          <span class="mood-question">¿Cómo te sentís hoy?</span>
+          <span class="panel-sub" id="mood-saved-label">Sin registro</span>
+        </div>
+        <div class="mood-options" id="mood-options">
+          <button type="button" class="mood-btn" data-mood="genial" title="Genial">😄<span>Genial</span></button>
+          <button type="button" class="mood-btn" data-mood="bien" title="Bien">🙂<span>Bien</span></button>
+          <button type="button" class="mood-btn" data-mood="normal" title="Normal">😐<span>Normal</span></button>
+          <button type="button" class="mood-btn" data-mood="bajo" title="Bajo">😔<span>Bajo</span></button>
+          <button type="button" class="mood-btn" data-mood="agotado" title="Agotado">😫<span>Agotado</span></button>
+        </div>
+        <div class="mood-note-row">
+          <input type="text" id="mood-note-input" class="text-input" placeholder="Nota breve sobre tu día (opcional)..." maxlength="100" />
+          <button type="button" class="btn-secondary" id="save-mood-note-btn">Guardar</button>
+        </div>
+      </section>
+      <section class="day-toolbar">
+        <div class="day-nav">
+          <button class="btn-ghost" id="prev-day-btn" title="Día anterior">◀</button>
+          <div class="current-date-box">
+            <span class="date-label" id="selected-date-label">Hoy</span>
+            <span class="date-sub" id="selected-date-sub"></span>
+          </div>
+          <button class="btn-ghost" id="next-day-btn" title="Día siguiente">▶</button>
+          <button class="btn-subtle" id="today-btn" style="display:none;">Volver a hoy</button>
+        </div>
+
+        <div class="toolbar-btns">
+          <button class="btn-secondary" id="new-task-btn">+ Tarea del día</button>
+          <button class="btn-primary" id="new-habit-btn">+ Nuevo Hábito</button>
+        </div>
+      </section>
+
+      <!-- Daily Completion Progress Banner -->
+      <section class="daily-banner" id="daily-banner">
+        <div class="daily-banner-top">
+          <span class="daily-banner-title" id="daily-banner-title">Progreso de hábitos del día</span>
+          <span class="daily-banner-pct" id="daily-banner-pct">0%</span>
+        </div>
+        <div class="daily-progress-track">
+          <div class="daily-progress-fill" id="daily-progress-fill" style="width: 0%"></div>
+        </div>
+        <p class="daily-banner-hint" id="daily-banner-hint">Completá al menos el 50% de tus hábitos para mantener tu racha diaria.</p>
+      </section>
+
+      <!-- SECTION A: ONE-OFF DAILY TASKS -->
+      <section class="quest-subsection">
+        <div class="subsection-header">
+          <div>
+            <h3 class="subsection-title">📌 Misiones del Día <span class="muted">(tareas puntuales)</span></h3>
+          </div>
+          <span class="panel-sub" id="daily-tasks-count">0 pendientes</span>
+        </div>
+        <div class="habit-list" id="daily-tasks-list"></div>
+        <p class="muted empty-inline" id="empty-daily-tasks">No hay tareas puntuales para este día. Podés sumar una con "+ Tarea del día" o desde el Asistente en 📝 Notas.</p>
+      </section>
+
+      <!-- SECTION B: RECURRING HABITS -->
+      <section class="quest-subsection">
+        <div class="subsection-header">
+          <div>
+            <h3 class="subsection-title">🔄 Hábitos <span class="muted">(constancia y rachas)</span></h3>
+          </div>
+          <span class="panel-sub" id="habits-count">0 hábitos</span>
+        </div>
+        <div class="habit-list" id="habit-list"></div>
+        <div class="empty-state" id="empty-habits" style="display:none;">
+          <div class="empty-icon">🗡️</div>
+          <h3>No tenés hábitos configurados</h3>
+          <p>Creá tu primer hábito recurrente o cargá datos de ejemplo desde ⚙️.</p>
+          <button class="btn-primary" id="empty-add-btn">+ Crear primer hábito</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW: CALENDAR -->
+    <main class="view" id="view-calendar">
+      <section class="analytics-header">
+        <div>
+          <h2>Calendario</h2>
+          <p class="muted">Visualizá tus hábitos, estado de ánimo y eventos sincronizados o locales.</p>
+        </div>
+        <div class="workout-header-actions">
+          <button class="btn-secondary" id="cal-google-sync-btn">☁️ Sincronizar Google</button>
+          <label class="btn-secondary file-label" style="padding: 9px 12px;">
+            📥 Importar .ics
+            <input type="file" id="import-ics-input" accept=".ics" hidden />
+          </label>
+        </div>
+      </section>
+
+      <section class="calendar-layout">
+        <div class="panel">
+          <div class="cal-nav-header">
+            <button class="btn-ghost" id="cal-prev-month">◀</button>
+            <h3 id="cal-month-title" style="text-transform: capitalize;">Mes</h3>
+            <button class="btn-ghost" id="cal-next-month">▶</button>
+          </div>
+          <div class="cal-weekdays">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3 id="cal-selected-date-title">Día seleccionado</h3>
+            <span class="panel-sub" id="cal-selected-mood"></span>
+          </div>
+
+          <form id="cal-event-form" class="study-add-form">
+            <input type="text" id="cal-event-input" class="text-input" placeholder="Nuevo evento o recordatorio..." required maxlength="60" />
+            <input type="time" id="cal-event-time" class="text-input" style="width: 105px;" />
+            <button type="submit" class="btn-primary">+</button>
+          </form>
+
+          <div class="cal-day-events" id="cal-day-events"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW: GOALS -->
+    <main class="view" id="view-goals">
+      <section class="analytics-header">
+        <div>
+          <h2>Metas y Objetivos</h2>
+          <p class="muted">Definí tus objetivos a mediano y largo plazo. Completar una meta te da +100 XP.</p>
+        </div>
+        <div class="workout-header-actions">
+          <select id="goals-filter-select" class="select-input">
+            <option value="all">Todas las categorías</option>
+            <option value="Finanzas">💰 Finanzas</option>
+            <option value="Salud">💚 Salud</option>
+            <option value="Estudio">📚 Estudio</option>
+            <option value="Trabajo">⚡ Trabajo</option>
+            <option value="Personal">🌟 Personal</option>
+          </select>
+          <span class="rank-pill" id="goals-summary-pill">0 / 0 cumplidas</span>
+          <button class="btn-primary" id="new-goal-btn">+ Nueva Meta</button>
+        </div>
+      </section>
+
+      <section class="goals-grid" id="goals-grid"></section>
+      <div class="empty-state" id="empty-goals" style="display:none;">
+        <div class="empty-icon">🎯</div>
+        <h3>No tenés metas definidas todavía</h3>
+        <p>Creá un objetivo medible (ej: leer 12 libros, ahorrar un monto, completar un curso).</p>
+        <button class="btn-primary" id="empty-goal-add-btn">+ Crear primera meta</button>
+      </div>
+    </main>
+
+    <!-- VIEW: STUDY -->
+    <main class="view" id="view-study">
+      <section class="analytics-header">
+        <div>
+          <h2>Centro de Estudio</h2>
+          <p class="muted">Temporizador de enfoque Pomodoro (+25 XP por sesión) y control de materias o temas.</p>
+        </div>
+        <span class="rank-pill" id="study-sessions-pill">0 sesiones de estudio</span>
+      </section>
+
+      <section class="charts-grid">
+        <!-- Pomodoro Timer -->
+        <div class="panel pomodoro-panel">
+          <div class="panel-header">
+            <h3>⏱️ Temporizador de Enfoque</h3>
+            <div class="pomo-modes">
+              <button class="btn-subtle pomo-mode-btn active" data-mode="focus" data-min="25">Estudio 25m</button>
+              <button class="btn-ghost pomo-mode-btn" data-mode="short" data-min="5">Descanso 5m</button>
+              <button class="btn-ghost pomo-mode-btn" data-mode="long" data-min="15">Largo 15m</button>
+            </div>
+          </div>
+          <div class="pomo-display" id="pomo-display">25:00</div>
+          <p class="muted" id="pomo-status-text" style="text-align:center; margin-bottom:14px;">Listo para empezar una sesión de estudio (+25 XP)</p>
+          <div class="pomo-controls">
+            <button class="btn-primary" id="pomo-start-btn">▶ Iniciar</button>
+            <button class="btn-secondary" id="pomo-pause-btn" disabled>⏸ Pausar</button>
+            <button class="btn-ghost" id="pomo-reset-btn">↺ Reiniciar</button>
+          </div>
+        </div>
+
+        <!-- Study Topics / Subjects -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>📖 Materias y Temas</h3>
+            <span class="panel-sub" id="study-topics-count">0 temas</span>
+          </div>
+          <form id="study-topic-form" class="study-add-form">
+            <input type="text" id="study-topic-input" class="text-input" placeholder="Ej: Matemática - Derivadas, Inglés B2..." required maxlength="60" />
+            <button type="submit" class="btn-primary">+ Agregar</button>
+          </form>
+          <div class="study-topics-list" id="study-topics-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW: HEALTH & WORKOUT ROUTINES -->
+    <main class="view" id="view-workouts">
+      <section class="analytics-header">
+        <div>
+          <h2>Salud & Rutinas de Ejercicio</h2>
+          <p class="muted">Controlá tu peso, datos físicos (altura, edad, IMC) y tus rutinas de entrenamiento.</p>
+        </div>
+        <div class="workout-header-actions">
+          <span class="rank-pill" id="workouts-total-pill">0 sesiones</span>
+          <button class="btn-primary" id="new-workout-btn">+ Nueva Rutina</button>
+        </div>
+      </section>
+
+      <!-- Health Stats & Weight Tracker -->
+      <section class="charts-grid" style="margin-bottom: 18px;">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>🩺 Datos Físicos & IMC</h3>
+            <span class="rank-pill" id="health-bmi-pill">IMC: —</span>
+          </div>
+          <form id="health-profile-form" class="health-profile-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="health-height-input">Altura (cm)</label>
+                <input type="number" id="health-height-input" class="text-input" min="100" max="240" placeholder="175" />
+              </div>
+              <div class="form-group">
+                <label for="health-age-input">Edad (años)</label>
+                <input type="number" id="health-age-input" class="text-input" min="10" max="110" placeholder="25" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="health-target-weight-input">Peso objetivo (kg)</label>
+                <input type="number" id="health-target-weight-input" class="text-input" step="0.1" min="30" max="250" placeholder="72" />
+              </div>
+              <div class="form-group" style="justify-content: flex-end;">
+                <button type="submit" class="btn-secondary">Guardar Datos</button>
+              </div>
+            </div>
+          </form>
+          <div class="health-summary-row" id="health-summary-row">
+            <span>Último peso: <strong id="health-last-weight">—</strong></span>
+            <span>Diferencia: <strong id="health-weight-diff">—</strong></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>⚖️ Tracker de Peso</h3>
+            <span class="panel-sub">Evolución reciente</span>
+          </div>
+          <form id="weight-log-form" class="study-add-form">
+            <input type="number" id="weight-value-input" class="text-input" step="0.1" min="30" max="250" placeholder="Peso (kg)" required />
+            <input type="date" id="weight-date-input" class="text-input" required />
+            <button type="submit" class="btn-primary">+ Registrar</button>
+          </form>
+          <div class="svg-chart-wrap" id="weight-chart"></div>
+          <div class="weight-log-list" id="weight-log-list"></div>
+        </div>
+      </section>
+
+      <div class="subsection-header">
+        <h3 class="subsection-title">🏋️ Tus Rutinas de Entrenamiento</h3>
+      </div>
+      <section class="workouts-grid" id="workouts-grid"></section>
+
+      <div class="empty-state" id="empty-workouts" style="display:none;">
+        <div class="empty-icon">🏋️</div>
+        <h3>No tenés rutinas cargadas</h3>
+        <p>Creá tu primera rutina de entrenamiento para llevar el control desde acá.</p>
+        <button class="btn-primary" id="empty-workout-add-btn">+ Crear rutina</button>
+      </div>
+    </main>
+
+    <!-- VIEW 3: ANALYTICS -->
+    <main class="view" id="view-analytics">
+      <section class="analytics-header">
+        <div>
+          <h2>Análisis de Progreso</h2>
+          <p class="muted">Compará tu rendimiento actual contra los meses anteriores.</p>
+        </div>
+        <div class="month-picker-wrap">
+          <label for="analytics-month-select" class="muted">Mes:</label>
+          <select id="analytics-month-select" class="select-input"></select>
+        </div>
+      </section>
+
+      <!-- KPI Comparison Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Cumplimiento del mes</div>
+          <div class="kpi-value" id="kpi-month-rate">0%</div>
+          <div class="kpi-delta" id="kpi-month-delta">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Misiones completadas</div>
+          <div class="kpi-value" id="kpi-month-total">0</div>
+          <div class="kpi-delta" id="kpi-total-delta">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Días perfectos (100%)</div>
+          <div class="kpi-value" id="kpi-perfect-days">0</div>
+          <div class="kpi-delta" id="kpi-perfect-delta">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Mejor racha histórica</div>
+          <div class="kpi-value" id="kpi-best-streak">0 días</div>
+          <div class="kpi-delta muted" id="kpi-weak-day">Día más flojo: —</div>
+        </div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="charts-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Comparativa Mensual (Últimos 6 meses)</h3>
+            <span class="panel-sub">% de cumplimiento</span>
+          </div>
+          <div class="svg-chart-wrap" id="monthly-chart"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Rendimiento por Día de la Semana</h3>
+            <span class="panel-sub" id="weekday-chart-sub">Mes seleccionado</span>
+          </div>
+          <div class="svg-chart-wrap" id="weekday-chart"></div>
+        </div>
+      </section>
+
+      <!-- Heatmap -->
+      <section class="panel">
+        <div class="panel-header">
+          <h3>Mapa de Constancia (Últimas 16 semanas)</h3>
+          <div class="heatmap-legend">
+            <span class="muted">Menos</span>
+            <span class="heat-cell lvl-0"></span>
+            <span class="heat-cell lvl-1"></span>
+            <span class="heat-cell lvl-2"></span>
+            <span class="heat-cell lvl-3"></span>
+            <span class="heat-cell lvl-4"></span>
+            <span class="muted">Más</span>
+          </div>
+        </div>
+        <div class="heatmap-wrap" id="heatmap-container"></div>
+      </section>
+
+      <!-- Per-habit Breakdown -->
+      <section class="panel">
+        <div class="panel-header">
+          <h3>Desglose por Hábito</h3>
+          <span class="panel-sub">Mes seleccionado vs. mes anterior</span>
+        </div>
+        <div class="habit-breakdown-list" id="habit-breakdown-list"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 3: ACHIEVEMENTS -->
+    <main class="view" id="view-achievements">
+      <section class="analytics-header">
+        <div>
+          <h2>Salón de Logros</h2>
+          <p class="muted">Desbloqueá medallas manteniendo tu constancia y subiendo de nivel.</p>
+        </div>
+        <div class="rank-pill" id="achievements-count">0 / 8</div>
+      </section>
+      <section class="achievements-grid" id="achievements-grid"></section>
+    </main>
+
+    <!-- VIEW 5: FINANCE -->
+    <main class="view" id="view-finance">
+      <section class="analytics-header">
+        <div>
+          <h2>Control de Finanzas</h2>
+          <p class="muted">Registrá tus ingresos y gastos mensuales para mantener tus recursos bajo control.</p>
+        </div>
+        <div class="workout-header-actions">
+          <select id="finance-month-select" class="select-input"></select>
+          <button class="btn-primary" id="new-tx-btn">+ Nuevo Movimiento</button>
+        </div>
+      </section>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Ingresos del mes</div>
+          <div class="kpi-value delta-up" id="fin-income">$0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gastos del mes</div>
+          <div class="kpi-value delta-down" id="fin-expense">$0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Balance neto</div>
+          <div class="kpi-value" id="fin-balance">$0</div>
+        </div>
+      </section>
+
+      <section class="charts-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Gastos por Categoría</h3>
+            <span class="panel-sub">Mes seleccionado</span>
+          </div>
+          <div class="habit-breakdown-list" id="fin-category-breakdown"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Movimientos del Mes</h3>
+            <span class="panel-sub" id="fin-tx-count">0 registros</span>
+          </div>
+          <div class="tx-list" id="fin-tx-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 6: NOTES & ASSISTANT -->
+    <main class="view" id="view-notes">
+      <section class="assistant-panel">
+        <div class="panel-header">
+          <div>
+            <h3>🤖 Asistente de Misiones</h3>
+            <p class="muted">Escribí lo que tenés que hacer hoy y el asistente lo divide, clasifica y convierte en misiones.</p>
+          </div>
+        </div>
+        <textarea id="assistant-input" class="text-input textarea-input" rows="3" placeholder="Ej: Hoy tengo que entrenar piernas 45 min, leer 20 páginas, pagar el internet y avanzar con el proyecto web..."></textarea>
+        <div class="assistant-actions">
+          <button class="btn-primary" id="assistant-parse-btn">✨ Clasificar y Generar Tareas</button>
+          <button class="btn-ghost" id="assistant-clear-btn">Limpiar</button>
+        </div>
+
+        <div id="assistant-preview-wrap" class="assistant-preview" style="display:none;">
+          <div class="assistant-preview-header">
+            <span>Vista previa de misiones detectadas:</span>
+            <button class="btn-primary" id="assistant-confirm-btn">⚔️ Agregar a Misiones Diarias</button>
+          </div>
+          <div id="assistant-preview-list" class="assistant-preview-list"></div>
+        </div>
+      </section>
+
+      <section class="analytics-header" style="margin-top: 22px;">
+        <div>
+          <h2>Mis Notas</h2>
+          <p class="muted">Anotá ideas, pendientes o recordatorios. Podés enviar cualquier nota al asistente.</p>
+        </div>
+        <div class="workout-header-actions">
+          <input type="text" id="notes-search-input" class="text-input" placeholder="Buscar nota..." style="width: 180px;" />
+          <button class="btn-primary" id="new-note-btn">+ Nueva Nota</button>
+        </div>
+      </section>
+
+      <section class="notes-grid" id="notes-grid"></section>
+      <div class="empty-state" id="empty-notes" style="display:none;">
+        <div class="empty-icon">📝</div>
+        <h3>No tenés notas guardadas</h3>
+        <p>Creá una nota rápida para organizar tus ideas o pendientes.</p>
+        <button class="btn-primary" id="empty-note-add-btn">+ Crear primera nota</button>
+      </div>
+    </main>
+    </div>
+  </div>
+
+  <!-- Floating XP Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Modal: Create / Edit Habit -->
+  <div class="modal-backdrop" id="habit-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="habit-modal-title">Nueva Misión</h3>
+        <button class="icon-btn" id="close-habit-modal">✕</button>
+      </div>
+      <form id="habit-form" class="modal-body">
+        <input type="hidden" id="habit-id-input" />
+        <div class="form-group">
+          <label for="habit-name-input">Nombre del hábito</label>
+          <input type="text" id="habit-name-input" class="text-input" placeholder="Ej: Leer 20 páginas, Entrenar 30 min..." required maxlength="60" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="habit-category-input">Categoría</label>
+            <select id="habit-category-input" class="select-input">
+              <option value="Salud">💚 Salud</option>
+              <option value="Mente">🧠 Mente</option>
+              <option value="Trabajo">⚡ Productividad</option>
+              <option value="Disciplina">🛡️ Disciplina</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="habit-difficulty-input">Dificultad (XP)</label>
+            <select id="habit-difficulty-input" class="select-input">
+              <option value="10">Fácil (+10 XP)</option>
+              <option value="20" selected>Normal (+20 XP)</option>
+              <option value="35">Difícil (+35 XP)</option>
+              <option value="50">Épico (+50 XP)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancel-habit-btn">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Misión</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Data & Demo -->
+  <div class="modal-backdrop" id="data-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Datos y Respaldo</h3>
+        <button class="icon-btn" id="close-data-modal">✕</button>
+      </div>
+      <div class="modal-body data-actions">
+        <p class="muted">Tus hábitos se guardan automáticamente en este navegador. Podés exportar un respaldo o cargar 3 meses de datos de ejemplo para probar las gráficas.</p>
+        <button class="btn-secondary" id="load-demo-btn">🎲 Cargar datos de ejemplo (3 meses)</button>
+        <button class="btn-secondary" id="export-json-btn">⬇️ Exportar respaldo (.json)</button>
+        <label class="btn-secondary file-label">
+          ⬆️ Importar respaldo (.json)
+          <input type="file" id="import-json-input" accept=".json" hidden />
+        </label>
+        <hr class="divider" />
+        <button class="btn-danger" id="reset-data-btn">🗑️ Borrar todos los datos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Profile Customization -->
+  <div class="modal-backdrop" id="profile-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Perfil de Aventurero</h3>
+        <button class="icon-btn" id="close-profile-modal">✕</button>
+      </div>
+      <form id="profile-form" class="modal-body">
+        <div class="form-group">
+          <label for="profile-username-input">Nombre de usuario</label>
+          <input type="text" id="profile-username-input" class="text-input" placeholder="Ej: Santi, Guerrero..." required maxlength="24" />
+        </div>
+        <div class="form-group">
+          <label>Avatar</label>
+          <div class="avatar-picker" id="avatar-picker">
+            <button type="button" class="avatar-opt" data-emoji="⚔️">⚔️</button>
+            <button type="button" class="avatar-opt" data-emoji="🛡️">🛡️</button>
+            <button type="button" class="avatar-opt" data-emoji="🧙">🧙</button>
+            <button type="button" class="avatar-opt" data-emoji="🐉">🐉</button>
+            <button type="button" class="avatar-opt" data-emoji="🐺">🐺</button>
+            <button type="button" class="avatar-opt" data-emoji="🔥">🔥</button>
+            <button type="button" class="avatar-opt" data-emoji="⚡">⚡</button>
+            <button type="button" class="avatar-opt" data-emoji="🏋️">🏋️</button>
+          </div>
+          <input type="hidden" id="profile-avatar-input" value="⚔️" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancel-profile-btn">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Perfil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Workout Routine -->
+  <div class="modal-backdrop" id="workout-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="workout-modal-title">Nueva Rutina</h3>
+        <button class="icon-btn" id="close-workout-modal">✕</button>
+      </div>
+      <form id="workout-form" class="modal-body">
+        <input type="hidden" id="workout-id-input" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="workout-name-input">Nombre de la rutina</label>
+            <input type="text" id="workout-name-input" class="text-input" placeholder="Ej: Empuje (Pecho/Hombro/Tríceps)" required maxlength="50" />
+          </div>
+          <div class="form-group">
+            <label for="workout-day-input">Día / Enfoque</label>
+            <input type="text" id="workout-day-input" class="text-input" placeholder="Ej: Lunes · Fuerza" maxlength="30" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="workout-exercises-input">Ejercicios (uno por línea: Nombre | Series x Reps | Peso/Nota)</label>
+          <textarea id="workout-exercises-input" class="text-input textarea-input" rows="5" placeholder="Press de Banca | 4x8-10 | 60 kg&#10;Press Inclinado Mancuernas | 3x10 | 20 kg&#10;Fondos en paralelas | 3x12 | Peso corporal" required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancel-workout-btn">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Rutina</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: New Finance Transaction -->
+  <div class="modal-backdrop" id="finance-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Nuevo Movimiento</h3>
+        <button class="icon-btn" id="close-finance-modal">✕</button>
+      </div>
+      <form id="finance-form" class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tx-type-input">Tipo</label>
+            <select id="tx-type-input" class="select-input">
+              <option value="expense">💸 Gasto</option>
+              <option value="income">💵 Ingreso</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="tx-amount-input">Monto ($)</label>
+            <input type="number" id="tx-amount-input" class="text-input" min="1" step="any" placeholder="Ej: 15000" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="tx-desc-input">Descripción</label>
+          <input type="text" id="tx-desc-input" class="text-input" placeholder="Ej: Supermercado, Sueldo, Gimnasio..." required maxlength="50" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tx-category-input">Categoría</label>
+            <select id="tx-category-input" class="select-input">
+              <option value="Comida">🍔 Comida</option>
+              <option value="Transporte">🚌 Transporte</option>
+              <option value="Hogar">🏠 Hogar / Servicios</option>
+              <option value="Salud">💚 Salud / Gym</option>
+              <option value="Ocio">🎮 Ocio / Suscripciones</option>
+              <option value="Trabajo">💼 Sueldo / Ingresos</option>
+              <option value="Otros">📦 Otros</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="tx-date-input">Fecha</label>
+            <input type="date" id="tx-date-input" class="text-input" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancel-finance-btn">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Movimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Note -->
+  <div class="modal-backdrop" id="note-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="note-modal-title">Nueva Nota</h3>
+        <button class="icon-btn" id="close-note-modal">✕</button>
+      </div>
+      <form id="note-form" class="modal-body">
+        <input type="hidden" id="note-id-input" />
+        <div class="form-group">
+          <label for="note-title-input">Título</label>
+          <input type="text" id="note-title-input" class="text-input" placeholder="Ej: Pendientes de la semana, Ideas..." required maxlength="60" />
+        </div>
+        <div class="form-group">
+          <label for="note-content-input">Contenido</label>
+          <textarea id="note-content-input" class="text-input textarea-input" rows="5" placeholder="Escribí tu nota acá..." required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancel-note-btn">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Nota</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create One-off Daily Task -->
+  <div class="modal-backdrop" id="task-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Nueva Tarea del Día</h3>
+        <button class="icon-btn" id="close-task-modal">✕</button>
+      </div>
+      <form id="task-form" class="modal-body">
+        <div class="form-group">
+          <label for="task-name-input">¿Qué tenés que hacer hoy?</label>
+          <input type="text" id="task-name-input" class="text-input" placeholder="Ej: Enviar informe, Pagar internet..." required maxlength="60" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-category-input">Categoría</label>
+            <select id="task-category-input" class="select-input">
+              <option value="Trabajo">⚡ Productividad</option>
+              <option value="Salud">💚 Salud</option>
+              <option value="Mente">🧠 Mente</option>
+              <option value="Disciplina">🛡️ Disciplina</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-xp-input">Recompensa (XP)</label>
+            <select id="task-xp-input" class="select-input">
+              <option value="10">Fácil (+10 XP)</option>
+              <option value="20" selected>Normal (+20 XP)</option>
+              <option value="35">Difícil (+35 XP)</option>
+              <option value="50">Épico (+50 XP)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancel-task-btn">Cancelar</button>
+          <button type="submit" class="btn-primary">Agregar Tarea</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Goal -->
+  <div class="modal-backdrop" id="goal-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="goal-modal-title">Nueva Meta</h3>
+        <button class="icon-btn" id="close-goal-modal">✕</button>
+      </div>
+      <form id="goal-form" class="modal-body">
+        <input type="hidden" id="goal-id-input" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="goal-title-input">Título de la meta</label>
+            <input type="text" id="goal-title-input" class="text-input" placeholder="Ej: Ahorrar $300.000, Bajar 5 kg..." required maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label for="goal-category-input">Categoría</label>
+            <select id="goal-category-input" class="select-input">
+              <option value="Finanzas">💰 Finanzas</option>
+              <option value="Salud">💚 Salud</option>
+              <option value="Estudio">📚 Estudio</option>
+              <option value="Trabajo">⚡ Trabajo</option>
+              <option value="Personal">🌟 Personal</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="goal-target-input">Objetivo numérico</label>
+            <input type="number" id="goal-target-input" class="text-input" min="1" value="10" required />
+          </div>
+          <div class="form-group">
+            <label for="goal-unit-input">Unidad</label>
+            <input type="text" id="goal-unit-input" class="text-input" placeholder="Ej: libros, kg, pasos" value="pasos" maxlength="16" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="goal-current-input">Progreso actual</label>
+            <input type="number" id="goal-current-input" class="text-input" min="0" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="goal-deadline-input">Fecha límite (opcional)</label>
+            <input type="date" id="goal-deadline-input" class="text-input" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="goal-steps-header">
+            <label>Pasos puntuales (editables)</label>
+            <button type="button" class="btn-subtle" id="goal-suggest-steps-btn">🤖 Sugerir pasos con Asistente</button>
+          </div>
+          <div class="goal-modal-steps" id="goal-modal-steps"></div>
+          <button type="button" class="btn-ghost" id="goal-add-step-btn" style="margin-top:6px; width:100%;">+ Agregar paso manual</button>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancel-goal-btn">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Google Account & Calendar Sync -->
+  <div class="modal-backdrop" id="google-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>☁️ Cuenta Google & Sincronización</h3>
+        <button class="icon-btn" id="close-google-modal">✕</button>
+      </div>
+      <div class="modal-body data-actions">
+        <p class="muted">Conectá tu cuenta de Google para respaldar tus datos en <strong>Google Drive</strong> (entre dispositivos) y traer eventos de <strong>Google Calendar</strong>.</p>
+        <div class="google-note-box" id="google-env-warning" style="display:none;">
+          ⚠️ Estás abriendo la página como archivo local (<code>file://</code>). Por seguridad, Google OAuth solo funciona si abrís la web desde <code>http://localhost</code> o un hosting <code>https://</code> (ej. GitHub Pages / Netlify). Mientras tanto podés usar <strong>Importar .ics</strong> en el Calendario o respaldos <code>.json</code>.
+        </div>
+        <div class="form-group">
+          <label for="google-client-id-input">Google OAuth Client ID</label>
+          <input type="text" id="google-client-id-input" class="text-input" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+        </div>
+        <button class="btn-primary" id="google-signin-btn">🔑 Conectar con Google</button>
+        <div id="google-connected-actions" class="data-actions" style="display:none;">
+          <div class="rank-pill" id="google-user-badge" style="text-align:center;">Conectado</div>
+          <button class="btn-secondary" id="google-drive-upload-btn">⬆️ Guardar copia en Google Drive</button>
+          <button class="btn-secondary" id="google-drive-download-btn">⬇️ Restaurar desde Google Drive</button>
+          <button class="btn-secondary" id="google-cal-fetch-btn">📅 Importar eventos de Google Calendar</button>
+          <button class="btn-danger" id="google-signout-btn">Cerrar sesión de Google</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="app.js"></script>
+</body>
+</html>
