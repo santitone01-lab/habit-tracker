@@ -1942,3 +1942,27 @@ button {
   padding: 6px 9px;
   font-size: 0.84rem;
 }
+
+.uid-box {
+  background: #0b0d12;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.uid-box code {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--emerald);
+  word-break: break-all;
+  user-select: all;
+}
+
+.voice-recording {
+  border-color: var(--red) !important;
+  color: #fca5a5 !important;
+  background: var(--red-soft) !important;
+}

@@ -539,6 +539,7 @@
         <textarea id="assistant-input" class="text-input textarea-input" rows="3" placeholder="Ej: Hoy tengo que entrenar piernas 45 min, leer 20 páginas, pagar el internet y avanzar con el proyecto web..."></textarea>
         <div class="assistant-actions">
           <button class="btn-primary" id="assistant-parse-btn">✨ Clasificar y Generar Tareas</button>
+          <button class="btn-secondary" id="assistant-voice-btn" title="Dictar con micrófono">🎙️ Dictar</button>
           <button class="btn-ghost" id="assistant-clear-btn">Limpiar</button>
         </div>
 
@@ -773,7 +774,10 @@
           <input type="text" id="note-title-input" class="text-input" placeholder="Ej: Pendientes de la semana, Ideas..." required maxlength="60" />
         </div>
         <div class="form-group">
-          <label for="note-content-input">Contenido</label>
+          <div class="goal-steps-header">
+            <label for="note-content-input">Contenido</label>
+            <button type="button" class="btn-subtle" id="note-voice-btn">🎙️ Dictar</button>
+          </div>
           <textarea id="note-content-input" class="text-input textarea-input" rows="5" placeholder="Escribí tu nota acá..." required></textarea>
         </div>
         <div class="modal-footer">
@@ -887,35 +891,45 @@
     </div>
   </div>
 
-  <!-- Modal: Google Account & Calendar Sync -->
+  <!-- Modal: Google Account & Cloud Sync (Firebase + Calendar) -->
   <div class="modal-backdrop" id="google-modal">
     <div class="modal">
       <div class="modal-header">
-        <h3>☁️ Cuenta Google & Sincronización</h3>
+        <h3>☁️ Cuenta Google & Nube</h3>
         <button class="icon-btn" id="close-google-modal">✕</button>
       </div>
       <div class="modal-body data-actions">
-        <p class="muted">Conectá tu cuenta de Google para respaldar tus datos en <strong>Google Drive</strong> (entre dispositivos) y traer eventos de <strong>Google Calendar</strong>.</p>
+        <p class="muted">Iniciá sesión con Google (via <strong>Firebase</strong>) para sincronizar tu progreso en tiempo real entre dispositivos y dejar lista la conexión para un <strong>Bot de Telegram</strong>.</p>
         <div class="google-note-box" id="google-env-warning" style="display:none;">
-          ⚠️ Estás abriendo la página como archivo local (<code>file://</code>). Por seguridad, Google OAuth solo funciona si abrís la web desde <code>http://localhost</code> o un hosting <code>https://</code> (ej. GitHub Pages / Netlify). Mientras tanto podés usar <strong>Importar .ics</strong> en el Calendario o respaldos <code>.json</code>.
+          ⚠️ Estás abriendo la página como archivo local (<code>file://</code>). El inicio de sesión con Google funciona únicamente desde tu link publicado (<code>https://...</code>) o <code>http://localhost</code>.
         </div>
-        <div class="form-group">
-          <label for="google-client-id-input">Google OAuth Client ID</label>
-          <input type="text" id="google-client-id-input" class="text-input" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+
+        <div id="firebase-config-section" class="data-actions">
+          <div class="form-group" style="margin-bottom:4px;">
+            <label for="firebase-config-input">Configuración de Firebase (JSON)</label>
+            <textarea id="firebase-config-input" class="text-input textarea-input" rows="4" style="min-height:80px; font-family:var(--mono); font-size:0.78rem;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+          </div>
+          <button class="btn-secondary" id="save-firebase-config-btn">💾 Guardar config de Firebase</button>
         </div>
-        <button class="btn-primary" id="google-signin-btn">🔑 Conectar con Google</button>
+
+        <button class="btn-primary" id="google-signin-btn">🔑 Iniciar sesión con Google</button>
+
         <div id="google-connected-actions" class="data-actions" style="display:none;">
           <div class="rank-pill" id="google-user-badge" style="text-align:center;">Conectado</div>
-          <button class="btn-secondary" id="google-drive-upload-btn">⬆️ Guardar copia en Google Drive</button>
-          <button class="btn-secondary" id="google-drive-download-btn">⬇️ Restaurar desde Google Drive</button>
+          <div class="uid-box">
+            <span class="muted" style="font-size:0.74rem;">Tu User ID (para Bot de Telegram):</span>
+            <code id="firebase-uid-text">—</code>
+          </div>
           <button class="btn-secondary" id="google-cal-fetch-btn">📅 Importar eventos de Google Calendar</button>
-          <button class="btn-danger" id="google-signout-btn">Cerrar sesión de Google</button>
+          <button class="btn-danger" id="google-signout-btn">Cerrar sesión</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

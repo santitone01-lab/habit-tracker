@@ -191,8 +191,12 @@ function loadState() {
   }
 }
 
-function saveState() {
+function saveState(skipCloud = false) {
+  state._updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!skipCloud && typeof scheduleCloudSync === "function") {
+    scheduleCloudSync();
+  }
 }
 
 let state = loadState();
@@ -1938,115 +1942,185 @@ function parseIcsEvents(icsText) {
   return imported;
 }
 
-// ---------- GOOGLE SYNC (DRIVE + CALENDAR) ----------
+// ---------- FIREBASE REAL-TIME SYNC & GOOGLE CALENDAR ----------
+const FIREBASE_CONFIG_KEY = "questhabit_firebase_config_v1";
+// Opcional: si querés dejar tu config fija para no pegarla en cada dispositivo, reemplazá null por tu objeto { apiKey: "...", ... }
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBJzFxyNA4jnE5ohq9Qj36KwE5qIXlFAHo",
+  authDomain: "first-project-d6ed8.firebaseapp.com",
+  projectId: "first-project-d6ed8",
+  storageBucket: "first-project-d6ed8.firebasestorage.app",
+  messagingSenderId: "338730132297",
+  appId: "1:338730132297:web:7e4c9952f26ebe50e63098",
+  measurementId: "G-Q5PXZVD76R"
+};
+
+let firebaseDb = null;
+let firebaseUser = null;
 let googleAccessToken = null;
-const GOOGLE_SCOPES = "https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/calendar.readonly";
+let unsubscribeStateSnap = null;
+let unsubscribeInboxSnap = null;
+let cloudSyncTimer = null;
+
+function getFirebaseConfig() {
+  if (DEFAULT_FIREBASE_CONFIG) return DEFAULT_FIREBASE_CONFIG;
+  try {
+    const raw = localStorage.getItem(FIREBASE_CONFIG_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 function updateGoogleUI() {
-  const connected = Boolean(googleAccessToken);
-  document.getElementById("google-status-label").textContent = connected ? "Google Conectado" : "Cuenta Google";
+  const connected = Boolean(firebaseUser);
+  const cfg = getFirebaseConfig();
+  document.getElementById("google-status-label").textContent = connected
+    ? `☁️ ${firebaseUser.displayName ? firebaseUser.displayName.split(" ")[0] : "Conectado"}`
+    : "Cuenta Google";
   document.getElementById("google-connected-actions").style.display = connected ? "flex" : "none";
+  document.getElementById("firebase-config-section").style.display = connected || DEFAULT_FIREBASE_CONFIG ? "none" : "flex";
   document.getElementById("google-signin-btn").style.display = connected ? "none" : "block";
   document.getElementById("google-env-warning").style.display = window.location.protocol === "file:" ? "block" : "none";
-  document.getElementById("google-client-id-input").value = state.googleClientId || "";
+
+  if (cfg) {
+    document.getElementById("firebase-config-input").value = JSON.stringify(cfg);
+  }
+  if (connected) {
+    document.getElementById("google-user-badge").textContent = `Conectado: ${firebaseUser.email || firebaseUser.displayName}`;
+    document.getElementById("firebase-uid-text").textContent = firebaseUser.uid;
+  }
 }
 
-function connectGoogleOAuth() {
-  const clientId = document.getElementById("google-client-id-input").value.trim();
-  if (!clientId) {
-    alert("Pegá tu Google OAuth Client ID primero.");
-    return;
-  }
-  state.googleClientId = clientId;
-  saveState();
-
-  if (window.location.protocol === "file:") {
-    alert("Google OAuth requiere abrir la página en http://localhost o https:// (no funciona desde file://).");
-    return;
-  }
-  if (!window.google || !google.accounts || !google.accounts.oauth2) {
-    alert("No se pudo cargar la librería de Google Identity Services. Verificá tu conexión a internet.");
-    return;
-  }
-
-  const tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: clientId,
-    scope: GOOGLE_SCOPES,
-    callback: (resp) => {
-      if (resp.error) {
-        alert("Error al conectar con Google: " + resp.error);
-        return;
-      }
-      googleAccessToken = resp.access_token;
-      updateGoogleUI();
-      showToast("☁️ Conectado con Google", "emerald");
+function initFirebaseIfConfigured() {
+  const cfg = getFirebaseConfig();
+  if (!cfg || !window.firebase) return false;
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(cfg);
     }
-  });
-  tokenClient.requestAccessToken();
-}
-
-async function syncUploadToDrive() {
-  if (!googleAccessToken) return;
-  try {
-    const searchRes = await fetch(
-      "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='questhabit-sync.json'&fields=files(id,name)",
-      { headers: { Authorization: `Bearer ${googleAccessToken}` } }
-    );
-    const searchData = await searchRes.json();
-    const existingId = searchData.files && searchData.files[0] ? searchData.files[0].id : null;
-
-    const metadata = { name: "questhabit-sync.json", parents: existingId ? undefined : ["appDataFolder"] };
-    const form = new FormData();
-    form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
-    form.append("file", new Blob([JSON.stringify(state)], { type: "application/json" }));
-
-    const url = existingId
-      ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
-      : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
-
-    const res = await fetch(url, {
-      method: existingId ? "PATCH" : "POST",
-      headers: { Authorization: `Bearer ${googleAccessToken}` },
-      body: form
+    firebaseDb = firebase.firestore();
+    firebase.auth().onAuthStateChanged((user) => {
+      firebaseUser = user;
+      if (user) {
+        startCloudListeners(user.uid);
+      } else {
+        stopCloudListeners();
+      }
+      updateGoogleUI();
     });
-    if (!res.ok) throw new Error("Drive upload error");
-    showToast("⬆️ Copia guardada en Google Drive", "emerald");
-  } catch {
-    alert("No se pudo guardar en Google Drive.");
+    return true;
+  } catch (err) {
+    console.error("Firebase init error:", err);
+    return false;
   }
 }
 
-async function syncDownloadFromDrive() {
-  if (!googleAccessToken) return;
-  try {
-    const searchRes = await fetch(
-      "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='questhabit-sync.json'&fields=files(id,name)",
-      { headers: { Authorization: `Bearer ${googleAccessToken}` } }
-    );
-    const searchData = await searchRes.json();
-    const fileId = searchData.files && searchData.files[0] ? searchData.files[0].id : null;
-    if (!fileId) {
-      alert("No se encontró ninguna copia guardada en Google Drive todavía.");
+function stopCloudListeners() {
+  if (unsubscribeStateSnap) { unsubscribeStateSnap(); unsubscribeStateSnap = null; }
+  if (unsubscribeInboxSnap) { unsubscribeInboxSnap(); unsubscribeInboxSnap = null; }
+}
+
+function startCloudListeners(uid) {
+  stopCloudListeners();
+  if (!firebaseDb) return;
+
+  const docRef = firebaseDb.collection("users").doc(uid).collection("app").doc("state");
+  unsubscribeStateSnap = docRef.onSnapshot((snap) => {
+    if (!snap.exists) {
+      docRef.set(state).catch(() => {});
       return;
     }
+    const cloudData = snap.data();
+    if (!cloudData || !cloudData.habits) return;
+    const localUpdated = state._updatedAt || 0;
+    const cloudUpdated = cloudData._updatedAt || 0;
+    if (cloudUpdated > localUpdated) {
+      state = cloudData;
+      saveState(true);
+      renderAll();
+    }
+  });
 
-    const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-      headers: { Authorization: `Bearer ${googleAccessToken}` }
-    });
-    const parsed = await fileRes.json();
-    if (parsed && parsed.habits && parsed.logs) {
-      state = parsed;
+  // Listener listo para Bot de Telegram / Atajo móvil:
+  // Todo documento agregado en users/{uid}/inbox se importa automáticamente como Nota o Tarea del día
+  const inboxRef = firebaseDb.collection("users").doc(uid).collection("inbox");
+  unsubscribeInboxSnap = inboxRef.onSnapshot((snapshot) => {
+    snapshot.docChanges().forEach((change) => {
+      if (change.type !== "added") return;
+      const item = change.doc.data();
+      const text = (item && item.text ? String(item.text) : "").trim();
+      if (!text) return;
+
+      if (item.type === "task") {
+        const parsed = parseTasksWithAssistant(text);
+        const key = toDateKey(new Date());
+        if (!state.dailyTasks) state.dailyTasks = {};
+        if (!state.dailyTasks[key]) state.dailyTasks[key] = [];
+        parsed.forEach((t, i) => {
+          state.dailyTasks[key].push({ id: "bot_" + Date.now() + "_" + i, ...t, done: false });
+        });
+        showToast(`🤖 Bot agregó ${parsed.length} tarea(s) de hoy`, "emerald");
+      } else {
+        if (!state.notes) state.notes = [];
+        state.notes.unshift({
+          id: "bot_n_" + Date.now(),
+          title: item.title || "Nota rápida (Bot)",
+          content: text,
+          pinned: false,
+          updatedAt: toDateKey(new Date())
+        });
+        showToast("🤖 Nueva nota recibida desde tu Bot", "emerald");
+      }
+
       saveState();
       renderAll();
-      showToast("⬇️ Datos restaurados desde Google Drive", "emerald");
+      change.doc.ref.delete().catch(() => {});
+    });
+  });
+}
+
+function scheduleCloudSync() {
+  if (!firebaseDb || !firebaseUser) return;
+  if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    firebaseDb
+      .collection("users")
+      .doc(firebaseUser.uid)
+      .collection("app")
+      .doc("state")
+      .set(state)
+      .catch((err) => console.error("Cloud sync error:", err));
+  }, 600);
+}
+
+async function signInWithGoogleFirebase() {
+  if (window.location.protocol === "file:") {
+    alert("Google Sign-In requiere abrir la página en tu link https:// o http://localhost.");
+    return;
+  }
+  if (!firebaseDb && !initFirebaseIfConfigured()) {
+    alert("Primero pegá y guardá tu configuración de Firebase (JSON).");
+    return;
+  }
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.addScope("https://www.googleapis.com/auth/calendar.readonly");
+    const result = await firebase.auth().signInWithPopup(provider);
+    if (result.credential && result.credential.accessToken) {
+      googleAccessToken = result.credential.accessToken;
     }
-  } catch {
-    alert("No se pudo restaurar desde Google Drive.");
+    showToast("☁️ Sesión iniciada y sincronizando en tiempo real", "emerald");
+  } catch (err) {
+    alert("No se pudo iniciar sesión: " + (err.message || err));
   }
 }
 
 async function fetchGoogleCalendarEvents() {
-  if (!googleAccessToken) return;
+  if (!googleAccessToken) {
+    alert("Para traer eventos de Google Calendar, cerrá sesión y volvé a iniciar sesión con Google para renovar el permiso del calendario.");
+    return;
+  }
   try {
     const timeMin = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toISOString();
     const res = await fetch(
@@ -2076,6 +2150,38 @@ async function fetchGoogleCalendarEvents() {
   } catch {
     alert("No se pudieron cargar los eventos de Google Calendar.");
   }
+}
+
+// ---------- VOICE DICTATION (Web Speech API) ----------
+function startVoiceDictation(targetEl, btnEl, onResultExtra = null) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    alert("Tu navegador no soporta dictado por voz. Probá con Google Chrome o Edge.");
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = "es-AR";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+
+  const origText = btnEl.textContent;
+  btnEl.classList.add("voice-recording");
+  btnEl.textContent = "🔴 Escuchando...";
+  btnEl.disabled = true;
+
+  rec.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    targetEl.value = targetEl.value ? `${targetEl.value.trim()} ${transcript}` : transcript;
+    if (onResultExtra) onResultExtra();
+    showToast("🎙️ Audio transcripto");
+  };
+  rec.onerror = () => showToast("No se pudo capturar el audio");
+  rec.onend = () => {
+    btnEl.classList.remove("voice-recording");
+    btnEl.textContent = origText;
+    btnEl.disabled = false;
+  };
+  rec.start();
 }
 
 function renderAll() {
@@ -2672,7 +2778,20 @@ document.getElementById("import-ics-input").addEventListener("change", (e) => {
   reader.readAsText(file);
 });
 
-// Google Modal & Sync Listeners
+// Voice Dictation Listeners
+document.getElementById("assistant-voice-btn").addEventListener("click", (e) => {
+  const input = document.getElementById("assistant-input");
+  startVoiceDictation(input, e.currentTarget, () => {
+    pendingAssistantTasks = parseTasksWithAssistant(input.value);
+    renderAssistantPreview();
+  });
+});
+
+document.getElementById("note-voice-btn").addEventListener("click", (e) => {
+  startVoiceDictation(document.getElementById("note-content-input"), e.currentTarget);
+});
+
+// Google / Firebase Modal & Sync Listeners
 const googleModal = document.getElementById("google-modal");
 document.getElementById("google-modal-btn").addEventListener("click", () => {
   updateGoogleUI();
@@ -2687,14 +2806,34 @@ document.getElementById("cal-google-sync-btn").addEventListener("click", () => {
   }
 });
 document.getElementById("close-google-modal").addEventListener("click", () => googleModal.classList.remove("open"));
-document.getElementById("google-signin-btn").addEventListener("click", connectGoogleOAuth);
-document.getElementById("google-drive-upload-btn").addEventListener("click", syncUploadToDrive);
-document.getElementById("google-drive-download-btn").addEventListener("click", syncDownloadFromDrive);
+
+document.getElementById("save-firebase-config-btn").addEventListener("click", () => {
+  const raw = document.getElementById("firebase-config-input").value.trim();
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed.apiKey || !parsed.projectId) {
+      alert("El JSON debe incluir al menos apiKey y projectId.");
+      return;
+    }
+    localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(parsed));
+    initFirebaseIfConfigured();
+    showToast("💾 Config de Firebase guardada", "emerald");
+  } catch {
+    alert("El texto pegado no es un JSON válido. Asegurate de copiar solo el objeto {...} con comillas dobles.");
+  }
+});
+
+document.getElementById("google-signin-btn").addEventListener("click", signInWithGoogleFirebase);
 document.getElementById("google-cal-fetch-btn").addEventListener("click", fetchGoogleCalendarEvents);
-document.getElementById("google-signout-btn").addEventListener("click", () => {
+document.getElementById("google-signout-btn").addEventListener("click", async () => {
+  if (window.firebase && firebase.auth) {
+    await firebase.auth().signOut();
+  }
   googleAccessToken = null;
+  firebaseUser = null;
+  stopCloudListeners();
   updateGoogleUI();
-  showToast("Sesión de Google cerrada");
+  showToast("Sesión cerrada");
 });
 
 // Close modals on backdrop click
@@ -2704,5 +2843,6 @@ document.getElementById("google-signout-btn").addEventListener("click", () => {
   });
 });
 
-// Initial render
+// Initial render & Cloud Init
+initFirebaseIfConfigured();
 renderAll();
